@@ -64,7 +64,8 @@ test("pilot operational entitlements remain company- and branch-scoped", () => {
   ]) assert.match(pilotEntitlementsMigration, new RegExp(`'${permission}'`));
   assert.match(pilotEntitlementsMigration, /p_role_key <> 'company_owner'/);
   assert.doesNotMatch(pilotEntitlementsMigration, /transaction\.inventory\.valuation\.initial/);
-  assert.match(actions, /transaction\\\.\[a-z0-9_\.\]\{1,127\}/);
+  assert.match(actions, /!isScopedGrantPermission\(permissionKey\)/);
+  assert.match(read("lib/master/team-grant-policy.ts"), /transaction\\\.\[a-z0-9_\.\]\{1,127\}/);
   assert.match(companyAccess, /Inventário, transferências, O\.S\. e ZIV01 não são habilitados automaticamente/);
   assert.match(pilotEntitlementsBehavior, /ZIV01 permission was accepted/);
   assert.match(pilotEntitlementsBehavior, /crossed a branch, tenant or ZIV01 boundary/);

@@ -1,5 +1,7 @@
 "use client";
 
+import { teamGrantPermissions } from "@/lib/master/team-grant-policy";
+
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setCompanyScopedRolePermissionGrantAction, setCompanyTransactionAvailabilityAction } from "@/app/actions/master-access-governance";
@@ -19,7 +21,8 @@ const modules: Record<string, string> = {
   MDM: "Cadastros", INV: "Estoque", PUR: "Compras", SAL: "Vendas", FIN: "Financeiro",
   SVC: "Serviços", SRV: "Serviços", REP: "Relatórios", ADM: "Administração",
 };
-const companyScopedPermissionKeys = new Set([
+const companyScopedPermissionKeys = new Set<string>([
+  ...teamGrantPermissions.filter((entry) => entry.scope === "company").map((entry) => entry.permission_key),
   "transaction.masterdata.party.read",
   "transaction.masterdata.party.manage",
   "transaction.masterdata.catalog.read",
@@ -60,6 +63,9 @@ function CompanyScopedGrantManager({ tenantId, branches, items, grants, roles, r
   const grantOptions = [...new Map([
     ...pilotPermissions.map((item) => ({ transaction_code: item.transaction_code, permission_key: item.permission_key, label: names[item.transaction_code] ?? item.transaction_code })),
     ...auxiliaryReads,
+    ...teamGrantPermissions.filter((option) => roles.some((entry) => entry.entry_type === "permission"
+      && entry.permission_key === option.permission_key && entry.approval_state === "approved"))
+      .map((option) => ({ ...option, transaction_code: "EQUIPE" })),
   ].map((option) => [option.permission_key, option])).values()];
   const approvedRoles = roles.filter((role) => role.entry_type === "role" && role.approval_state === "approved" && role.role_key)
     .map((role) => ({ role_key: role.role_key!, label: role.display_name }));
@@ -70,7 +76,7 @@ function CompanyScopedGrantManager({ tenantId, branches, items, grants, roles, r
   const grantScope = companyScopedPermissionKeys.has(permissionKey) ? "company" : "branch";
   const selectedGrant = grants.find((grant) => grant.branch_id === (grantScope === "company" ? null : branchId) && grant.role_key === roleKey && grant.permission_key === permissionKey);
   return <section className="master-company-scoped-grants">
-    <header><h3>Permissões por empresa e filial</h3><p>Cadastros compartilhados são concedidos por empresa. Operações com contexto operacional exigem empresa e filial. Esta camada não cria vínculos nem grants globais.</p></header>
+    <header><h3>Permissões por empresa e filial</h3><p>Cadastros compartilhados e leitura, convites e gestão de equipe são concedidos por empresa. Atribuição de papéis e operações com contexto operacional exigem empresa e filial. Esta camada não cria vínculos nem grants globais.</p></header>
     {!ready ? <p className="master-panel-empty">A leitura canônica dos grants empresariais não está disponível. Nenhuma alteração pode ser enviada.</p> : !grantOptions.length || !approvedRoles.length || (grantScope === "branch" && !activeBranches.length) ? <p className="master-panel-empty">Aprove papel, permissão e transação; mantenha uma filial ativa quando a permissão exigir contexto de filial.</p> : <form action={action} className="master-company-scoped-grant-form">
       <input type="hidden" name="tenant_id" value={tenantId} />
       <input type="hidden" name="branch_id" value={grantScope === "branch" ? branchId : ""} />
@@ -79,7 +85,7 @@ function CompanyScopedGrantManager({ tenantId, branches, items, grants, roles, r
       <input type="hidden" name="operation" value={selectedGrant ? "revoke" : "grant"} />
       <label>Papel<select value={roleKey} onChange={(event) => { setRoleKey(event.target.value); setConfirmed(false); }} disabled={pending}>{approvedRoles.map((role) => <option key={role.role_key} value={role.role_key}>{role.label} · {role.role_key}</option>)}</select></label>
       <label>Permissão operacional<select value={permissionKey} onChange={(event) => { setPermissionKey(event.target.value); setConfirmed(false); }} disabled={pending}>{grantOptions.map((option) => <option key={option.permission_key} value={option.permission_key}>{option.transaction_code} · {option.label}</option>)}</select></label>
-      {grantScope === "branch" ? <label>Filial<select value={branchId} onChange={(event) => { setBranchId(event.target.value); setConfirmed(false); }} disabled={pending}>{activeBranches.map((branch) => <option key={branch.branch_id} value={branch.branch_id}>{branch.code} · {branch.name}</option>)}</select></label> : <p className="master-form-help">Escopo: empresa. O cadastro é compartilhado entre as filiais autorizadas da empresa.</p>}
+      {grantScope === "branch" ? <label>Filial<select value={branchId} onChange={(event) => { setBranchId(event.target.value); setConfirmed(false); }} disabled={pending}>{activeBranches.map((branch) => <option key={branch.branch_id} value={branch.branch_id}>{branch.code} · {branch.name}</option>)}</select></label> : <p className="master-form-help">Escopo: empresa. Esta permissão não se estende a outras empresas.</p>}
       <p className="master-form-help">Aprovação global, disponibilidade empresarial, vínculo ativo e acesso à filial continuam obrigatórios. Inventário, transferências, O.S. e ZIV01 não são habilitados automaticamente.</p>
       <label>Justificativa auditável<textarea name="reason" minLength={10} maxLength={1000} required disabled={pending} /></label>
       <label className="master-checkbox-label"><input name="confirmed" type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} disabled={pending} /> Confirmo o escopo exato de empresa, papel, permissão e, quando aplicável, filial.</label>

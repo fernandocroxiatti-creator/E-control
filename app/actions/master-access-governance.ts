@@ -1,5 +1,7 @@
 "use server";
 
+import { isScopedGrantPermission } from "@/lib/master/team-grant-policy";
+
 import { revalidatePath } from "next/cache";
 import { requireMasterUser } from "@/lib/master/authorization";
 import { getSupabaseEnv } from "@/lib/supabase/env";
@@ -257,7 +259,7 @@ export async function setCompanyScopedRolePermissionGrantAction(
   const operation = text(formData, "operation", 16);
   const justification = reason(formData);
   if (!/^[0-9a-f-]{36}$/i.test(tenantId) || (branchId !== "" && !/^[0-9a-f-]{36}$/i.test(branchId))
-    || !/^[a-z][a-z0-9_]{1,63}$/.test(roleKey) || !/^transaction\.[a-z0-9_.]{1,127}$/.test(permissionKey)
+    || !/^[a-z][a-z0-9_]{1,63}$/.test(roleKey) || !isScopedGrantPermission(permissionKey)
     || !operations.has(operation) || !hasRequiredReason(justification)) {
     return { status: "error", message: "Revise empresa, filial, papel, permissão e a justificativa de pelo menos 10 caracteres." };
   }

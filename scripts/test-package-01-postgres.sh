@@ -915,3 +915,8 @@ echo "PASS: authenticated financial read extinguishes cancelled balances and ref
 "$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/supabase/migrations/20261128150000_inventory_transfer_reversal.sql" >/dev/null
 "$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/tests/sql/inventory-transfer-reversal.sql" >/dev/null
 echo "PASS: authenticated transfer reversal restores original costs, is idempotent, scoped, and blocks later consumption"
+
+"$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/tests/sql/scoped-team-governance-setup.sql" >/dev/null
+"$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/supabase/migrations/20261128161000_scoped_team_membership_governance.sql" >/dev/null
+"$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/tests/sql/scoped-team-governance.sql" >/dev/null
+echo "PASS: manual team grants preserve company/branch isolation and scoped anti-delegation checks without global grants"
