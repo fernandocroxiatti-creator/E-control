@@ -739,3 +739,13 @@ export async function setOperationalEntityStatusAction(_: ActionState, form: For
     revalidatePath("/operacional/cadastros"); return { status: "success", message: status === "active" ? "Cadastro ativado e auditado." : "Cadastro inativado e auditado." };
   } catch { return { status: "error", message: "Não foi possível concluir a operação." }; }
 }
+
+export async function reverseInventoryTransferAction(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const client = await operationalClient(); const tenantId = value(form, "tenant_id", 36); const transferId = value(form, "transfer_id", 36); const reason = value(form, "reason", 1000); const id = requestId(form);
+    if (!client || !UUID.test(tenantId) || !UUID.test(transferId) || !id || reason.length < 3) return { status: "error", message: "Selecione a transferência e informe o motivo do estorno." };
+    const { data, error } = await client.rpc("operational_reverse_inventory_transfer", { p_tenant_id: tenantId, p_transfer_id: transferId, p_reason: reason, p_request_id: id });
+    if (error || typeof data !== "string" || !UUID.test(data)) return { status: "error", message: "Estorno recusado. Confira a autorização nas duas filiais, o saldo e a ausência de consumo ou reserva posterior no destino. Uma transferência só pode ser estornada uma vez." };
+    revalidatePath("/operacional/estoque"); return { status: "success", message: "Transferência estornada integralmente nas duas filiais, com custo original e auditoria." };
+  } catch { return { status: "error", message: "Não foi possível concluir o estorno da transferência." }; }
+}

@@ -1,3 +1,4 @@
+import { unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { PrintReport } from "@/app/components/print-report";
 import Link from "next/link";
 import { CompletionForm } from "@/app/components/completion-form";
@@ -6,10 +7,11 @@ import { reportPeriod } from "@/lib/erp-completion/input";
 import { authorizeRouteTransaction } from "@/lib/operational/transaction-focus";
 export const dynamic = "force-dynamic";
 const labels: Record<string, string> = { revenue: "Receita bruta", deduction: "Deduções", cost: "Custos", expense: "Despesas operacionais", financial_income: "Receitas financeiras", financial_expense: "Despesas financeiras", excluded: "Fora do resultado" };
-export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ filial?: string; from?: string; to?: string }> }) {
-  const search = await searchParams; const context = await operationalReportContext(search.filial); const period = reportPeriod(search.from, search.to);
+export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ empresa?: string; filial?: string; from?: string; to?: string }> }) {
+  const search = await searchParams; const context = await operationalReportContext(search.filial, search.empresa); const period = reportPeriod(search.from, search.to);
   if (!context) return <p>Sessão indisponível.</p>;
   const { client, access, selected, enabled } = context;
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const result = selected && period && enabled ? await client.rpc("operational_get_management_report", { p_tenant_id: selected.tenantId, p_branch_id: selected.branchId, p_from: period.from, p_to: period.to }) : null;
   const data = result && !result.error ? result.data as ManagementData : null;
   const grants = selected && enabled ? await Promise.all((["ZGE02", "ZFI01", "ZFI02"] as const).map(tx => authorizeRouteTransaction(client, tx, selected.tenantId, selected.branchId))) : [];

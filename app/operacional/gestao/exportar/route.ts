@@ -3,11 +3,13 @@ import type { ReportDocument, ReportRow } from "@/lib/reports/definition";
 import { operationalReportContext, type ManagementData } from "@/lib/erp-completion/read-model";
 import { reportPeriod, csv } from "@/lib/erp-completion/input";
 export async function GET(request: Request) {
-  const params = new URL(request.url).searchParams; const format = params.get("format") ?? "csv";
+  const params = new URL(request.url).searchParams;
+  if (params.getAll("empresa").length > 1 || params.getAll("filial").length > 1) return new Response("Informe um único contexto de empresa e filial.", { status: 400 });
+  const format = params.get("format") ?? "csv";
   if (!["csv", "xlsx", "pdf"].includes(format)) return new Response("Formato inválido", { status: 400 }); const branch = params.get("filial");
   const period = reportPeriod(params.get("from") ?? undefined, params.get("to") ?? undefined);
   if (!period || !branch) return new Response("Parâmetros inválidos", { status: 400 });
-  const context = await operationalReportContext(branch);
+  const context = await operationalReportContext(branch, params.get("empresa") ?? undefined);
   if (!context?.enabled || !context.selected) return new Response("Acesso negado", { status: 403 });
   const { data, error } = await context.client.rpc("operational_get_management_report", { p_tenant_id: context.selected.tenantId, p_branch_id: context.selected.branchId, p_from: period.from, p_to: period.to, p_export: true });
   if (error || !data) return new Response("Relatório indisponível ou não autorizado", { status: 403 });

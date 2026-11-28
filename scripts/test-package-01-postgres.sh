@@ -911,3 +911,7 @@ echo "PASS: supplier PF/PJ details, CPF/CNPJ, email, legacy preservation and aut
 "$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/supabase/migrations/20261128145000_cancelled_financial_obligation_read_balance.sql" >/dev/null
 "$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/tests/sql/cancelled-financial-obligation-read-balance.sql" >/dev/null
 echo "PASS: authenticated financial read extinguishes cancelled balances and refuses settlement"
+
+"$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/supabase/migrations/20261128150000_inventory_transfer_reversal.sql" >/dev/null
+"$docker_bin" exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$repo_root/tests/sql/inventory-transfer-reversal.sql" >/dev/null
+echo "PASS: authenticated transfer reversal restores original costs, is idempotent, scoped, and blocks later consumption"

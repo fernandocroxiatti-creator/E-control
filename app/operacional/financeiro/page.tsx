@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { FinancialObligations } from "@/app/components/financial-obligations";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
 import { listOperationalFinancialObligations, listOperationalParties } from "@/lib/operational/read-model";
@@ -14,7 +15,8 @@ export default async function OperationalFinancePage({ searchParams }: { searchP
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser();
   const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
-  const selected = access.contexts.find((context) => context.branchId === search.filial) ?? access.contexts.find((context) => context.tenantId === search.empresa) ?? access.contexts[0];
+  const selected = selectOperationalContext(access.contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const enabled = Boolean(getSupabaseEnv()?.operationalEnabled); const focus = operationalRouteTransaction(search.tx); const requestedTx = focus && ["ZFI01", "ZFI02", "ZFI03", "ZFI04"].includes(focus) ? focus : "ZFI04";
   const [payableAccess, receivableAccess, settlementAccess, readAccess] = selected && enabled ? await Promise.all([
     authorizeRouteTransaction(client, "ZFI01", selected.tenantId, selected.branchId), authorizeRouteTransaction(client, "ZFI02", selected.tenantId, selected.branchId), authorizeRouteTransaction(client, "ZFI03", selected.tenantId, selected.branchId), authorizeRouteTransaction(client, "ZFI04", selected.tenantId, selected.branchId),

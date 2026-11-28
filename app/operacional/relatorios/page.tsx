@@ -1,3 +1,4 @@
+import { unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import Link from "next/link";
 import { loadReport } from "@/lib/reports/server";
 import { reportKinds, statusLabels, displayCell, isReportKind } from "@/lib/reports/definition";
@@ -6,9 +7,11 @@ import { reportPeriod } from "@/lib/erp-completion/input";
 import { PrintReport } from "@/app/components/print-report";
 export const dynamic = "force-dynamic";
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const search = await searchParams; const params = new URLSearchParams(); Object.entries(search).forEach(([k, v]) => { if (typeof v === "string") params.set(k, v); });
+  const search = await searchParams;
+  if ([search.empresa, search.filial].some(value => value !== undefined && typeof value !== "string")) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
+  const params = new URLSearchParams(); Object.entries(search).forEach(([k, v]) => { if (typeof v === "string") params.set(k, v); });
   const printing = params.get("print") === "1";
-  const result = await loadReport(params, printing); const context = result.context ?? await operationalReportContext(params.get("filial") ?? undefined);
+  const result = await loadReport(params, printing); const context = result.context ?? await operationalReportContext(params.get("filial") ?? undefined, params.get("empresa") ?? undefined);
   const kindValue = params.get("kind") ?? "purchases"; const kind = isReportKind(kindValue) ? kindValue : "purchases";
   const period = reportPeriod(params.get("from") ?? undefined, params.get("to") ?? undefined);
   const link = (extra: Record<string, string>) => { const query = new URLSearchParams(params); if (context?.selected) query.set("filial", context.selected.branchId); if (period) { query.set("from", period.from); query.set("to", period.to); } Object.entries(extra).forEach(([k, v]) => query.set(k, v)); return query.toString(); };

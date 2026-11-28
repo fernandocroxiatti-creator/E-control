@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { OperationalTeam } from "@/app/components/operational-catalog";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
 import { listOperationalEmployeeInvitations, listOperationalMembershipAuthorizations, listOperationalMemberships } from "@/lib/operational/read-model";
@@ -5,12 +6,14 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export default async function OperationalTeamPage({ searchParams }: { searchParams: Promise<{ empresa?: string }> }) {
-  const { empresa } = await searchParams; const client = await createClient();
+export default async function OperationalTeamPage({ searchParams }: { searchParams: Promise<{ empresa?: string; filial?: string }> }) {
+  const search = await searchParams; const client = await createClient();
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser(); const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
   const contexts = access.contexts;
-  const tenantId = contexts.some((context) => context.tenantId === empresa) ? empresa! : contexts[0]?.tenantId;
+  const selected = selectOperationalContext(contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
+  const tenantId = selected?.tenantId;
   const companies = [...new Map(contexts.map((context) => [context.tenantId, context.companyName])).entries()];
   const enabled = Boolean(getSupabaseEnv()?.operationalEnabled);
   const [memberships, invitations, authorizations] = tenantId && enabled ? await Promise.all([

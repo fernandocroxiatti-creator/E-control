@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import Link from "next/link";
 import { OperationalCatalog, type CatalogFocus } from "@/app/components/operational-catalog";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
@@ -7,7 +8,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-type Search = { empresa?: string; q?: string; party_type?: string; party_status?: string; item_status?: string; party_page?: string; item_page?: string; tx?: string };
+type Search = { empresa?: string; filial?: string; q?: string; party_type?: string; party_status?: string; item_status?: string; party_page?: string; item_page?: string; tx?: string };
 const oneOf = (value: string | undefined, allowed: string[]) => value && allowed.includes(value) ? value : null;
 const page = (value: string | undefined) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 1;
 const focusFor = (tx: string | null): CatalogFocus => tx === "BP01" ? "parties" : tx === "MM01" ? "products" : tx === "SV01" ? "services" : "all";
@@ -27,8 +28,10 @@ export default async function OperationalCatalogPage({ searchParams }: { searchP
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser();
   const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
-  const contexts = access.contexts; const tenantId = contexts.some((context) => context.tenantId === search.empresa) ? search.empresa! : contexts[0]?.tenantId;
-  const selectedContext = contexts.find((context) => context.tenantId === tenantId);
+  const contexts = access.contexts;
+  const selectedContext = selectOperationalContext(contexts, search);
+  if (!selectedContext && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
+  const tenantId = selectedContext?.tenantId;
   const tx = operationalRouteTransaction(search.tx); const focus = focusFor(tx);
   const routeAccess = await authorizeRouteTransaction(client, tx, selectedContext?.tenantId, selectedContext?.branchId);
   const routeAuthorized = isRouteAuthorized(routeAccess);

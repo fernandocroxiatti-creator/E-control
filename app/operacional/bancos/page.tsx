@@ -1,3 +1,4 @@
+import { unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { OfxImport, type OfxData } from "@/app/components/ofx-import";
 import Link from "next/link";
 import { CompletionForm } from "@/app/components/completion-form";
@@ -5,10 +6,11 @@ import { operationalReportContext, formatMoney, type BankData } from "@/lib/erp-
 import { reportPeriod } from "@/lib/erp-completion/input";
 import { authorizeRouteTransaction } from "@/lib/operational/transaction-focus";
 export const dynamic = "force-dynamic";
-export default async function BankPage({ searchParams }: { searchParams: Promise<{ filial?: string; from?: string; to?: string; page?: string; ofx_page?: string }> }) {
-  const search = await searchParams; const context = await operationalReportContext(search.filial); const period = reportPeriod(search.from, search.to);
+export default async function BankPage({ searchParams }: { searchParams: Promise<{ empresa?: string; filial?: string; from?: string; to?: string; page?: string; ofx_page?: string }> }) {
+  const search = await searchParams; const context = await operationalReportContext(search.filial, search.empresa); const period = reportPeriod(search.from, search.to);
   if (!context) return <p className="master-notice">Sessão indisponível.</p>;
   const { client, access, selected, enabled } = context;
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const grants = selected && enabled ? await Promise.all((["ZTR02", "ZTR03", "ZTR04", "ZTR05", "ZTR06"] as const).map(tx => authorizeRouteTransaction(client, tx, selected.tenantId, selected.branchId))) : [];
   const allowed = (i: number) => grants[i]?.status === "authorized";
   const page = /^\d{1,6}$/.test(search.page ?? "") ? Math.max(1, Number(search.page)) : 1;

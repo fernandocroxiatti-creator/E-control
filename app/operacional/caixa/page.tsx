@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { CashTreasury } from "@/app/components/cash-treasury";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
 import { listOperationalCashMovements, listOperationalCashRegisters, listOperationalCashSessions } from "@/lib/operational/read-model";
@@ -12,7 +13,8 @@ export default async function OperationalCashPage({ searchParams }: { searchPara
   const search = await searchParams; const client = await createClient();
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser(); const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
-  const selected = access.contexts.find((row) => row.branchId === search.filial) ?? access.contexts.find((row) => row.tenantId === search.empresa) ?? access.contexts[0]; const enabled = Boolean(getSupabaseEnv()?.operationalEnabled);
+  const selected = selectOperationalContext(access.contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>; const enabled = Boolean(getSupabaseEnv()?.operationalEnabled);
   const focus = operationalRouteTransaction(search.tx); const tx = focus && ["ZCX01", "ZCX02", "ZCX03", "ZCX04"].includes(focus) ? focus : "ZCX04";
   const [openAccess, moveAccess, closeAccess, readAccess] = selected && enabled ? await Promise.all(cashTransactions.map((code) => authorizeRouteTransaction(client, code, selected.tenantId, selected.branchId))) : [];
   const allowOpen = isRouteAuthorized(openAccess); const allowMove = isRouteAuthorized(moveAccess); const allowClose = isRouteAuthorized(closeAccess); const allowRead = isRouteAuthorized(readAccess);

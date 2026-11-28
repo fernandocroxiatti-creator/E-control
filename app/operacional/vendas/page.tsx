@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { SalesOrders } from "@/app/components/sales-orders";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
 import { listOperationalItems, listOperationalParties, listOperationalQuotations, listOperationalSalesOrders } from "@/lib/operational/read-model";
@@ -14,7 +15,8 @@ export default async function OperationalSalesPage({ searchParams }: { searchPar
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser();
   const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
-  const selected = access.contexts.find((context) => context.branchId === search.filial) ?? access.contexts.find((context) => context.tenantId === search.empresa) ?? access.contexts[0];
+  const selected = selectOperationalContext(access.contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const enabled = Boolean(getSupabaseEnv()?.operationalEnabled); const focus = operationalRouteTransaction(search.tx); const requestedTx = focus && ["ZVE01", "ZVE02", "ZVE03", "ZVE04", "ZVE05", "ZVE06", "ZVE07"].includes(focus) ? focus : "ZVE03";
   const [createAccess, manageAccess, readAccess, decideAccess, quotationReadAccess, reserveAccess, fulfillAccess, returnAccess] = selected && enabled ? await Promise.all([
     authorizeRouteTransaction(client, "ZVE01", selected.tenantId, selected.branchId), authorizeRouteTransaction(client, "ZVE02", selected.tenantId, selected.branchId),

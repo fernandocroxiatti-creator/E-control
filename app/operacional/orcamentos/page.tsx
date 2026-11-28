@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import { Quotations } from "@/app/components/operational-catalog";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
 import { listOperationalItems, listOperationalParties, listOperationalQuotations } from "@/lib/operational/read-model";
@@ -14,7 +15,8 @@ export default async function OperationalQuotationsPage({ searchParams }: { sear
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser();
   const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
-  const selected = access.contexts.find((context) => context.branchId === search.filial) ?? access.contexts.find((context) => context.tenantId === search.empresa) ?? access.contexts[0];
+  const selected = selectOperationalContext(access.contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const enabled = Boolean(getSupabaseEnv()?.operationalEnabled); const focus = operationalRouteTransaction(search.tx); const requestedTx = focus && ["ZQT01", "ZQT02", "ZQT03", "ZQT04"].includes(focus) ? focus : "ZQT03";
   const [createAccess, manageAccess, readAccess, approveAccess, serviceCreateAccess, serviceUpdateAccess] = selected && enabled ? await Promise.all([
     authorizeRouteTransaction(client, "ZQT01", selected.tenantId, selected.branchId), authorizeRouteTransaction(client, "ZQT02", selected.tenantId, selected.branchId),

@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import Link from "next/link";
 import { PurchaseOrders } from "@/app/components/operational-catalog";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
@@ -17,7 +18,8 @@ export default async function OperationalPurchasesPage({ searchParams }: { searc
   const search = await searchParams; const client = await createClient();
   if (!client) return <p className="master-notice">Integração indisponível.</p>;
   const { data: { user } } = await client.auth.getUser(); const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
-  const contexts = access.contexts; const selected = contexts.find((context) => context.branchId === search.filial) ?? contexts.find((context) => context.tenantId === search.empresa) ?? contexts[0];
+  const contexts = access.contexts; const selected = selectOperationalContext(access.contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const tx = operationalRouteTransaction(search.tx); const requestedTx = tx === "ME21N" || tx === "ME23N" || tx === "ZGR01" ? tx : null;
   const [createAccess, readAccess, receiptAccess] = selected ? await Promise.all([
     authorizeRouteTransaction(client, "ME21N", selected.tenantId, selected.branchId),

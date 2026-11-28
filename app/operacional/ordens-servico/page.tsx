@@ -1,3 +1,4 @@
+import { selectOperationalContext, unauthorizedOperationalContextMessage } from "@/lib/companies/operational-context-selection";
 import Link from "next/link";
 import { WorkOrders } from "@/app/components/operational-catalog";
 import { getOperationalTransactionContexts, operationalContextMessage } from "@/lib/companies/authorized-transaction-context";
@@ -17,7 +18,8 @@ export default async function OperationalWorkOrdersPage({ searchParams }: { sear
   const { data: { user } } = await client.auth.getUser();
   const access = user ? await getOperationalTransactionContexts(client, user.id) : { status: "no_active_membership" as const, contexts: [] };
   const contexts = access.contexts;
-  const selected = contexts.find((context) => context.branchId === search.filial) ?? contexts.find((context) => context.tenantId === search.empresa) ?? contexts[0];
+  const selected = selectOperationalContext(access.contexts, search);
+  if (!selected && (search.empresa !== undefined || search.filial !== undefined)) return <p role="alert" className="master-notice">{unauthorizedOperationalContextMessage}</p>;
   const enabled = Boolean(getSupabaseEnv()?.operationalEnabled);
   const selectedStatus = status(search.status); const currentPage = page(search.page);
   const focus = operationalRouteTransaction(search.tx);
