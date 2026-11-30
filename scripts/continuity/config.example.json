@@ -1,0 +1,16 @@
+{
+  "runner": "/ABSOLUTE/PRIVATE/backup-production-minimum-keychain.sh",
+  "runner_dependencies_sha256": {
+    "/ABSOLUTE/PRIVATE/backup-production-minimum-keychain.sh": "REPLACE_WITH_REVIEWED_SHA256",
+    "/ABSOLUTE/PRIVATE/backup-production-minimum-verified.sh": "REPLACE_WITH_REVIEWED_SHA256",
+    "/ABSOLUTE/PRIVATE/backup-safety-lib.sh": "REPLACE_WITH_REVIEWED_SHA256"
+  },
+  "source_dir": "/ABSOLUTE/PRIVATE/encrypted-backups",
+  "state_dir": "/ABSOLUTE/PRIVATE/backup-status",
+  "external_mount": "/Volumes/APPROVED_EXTERNAL_VOLUME",
+  "external_dir": "/Volumes/APPROVED_EXTERNAL_VOLUME/private-encrypted-backups",
+  "timezone": "America/Sao_Paulo",
+  "hour": 3,
+  "minute": 0,
+  "retention_days": 30
+}

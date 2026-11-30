@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/app/components/legal-links";
 import Image from "next/image";
 import { AcceptCompanyAdminInvitationForm } from "@/app/convites/aceitar/accept-invitation-form";
 import { getSupabaseEnv } from "@/lib/supabase/env";
@@ -23,6 +24,6 @@ export default async function AcceptCompanyAdminInvitationPage() {
   return <main className="auth-shell">
     <div className="brand-lockup"><Image className="brand-mark brand-mark-image" src="/econtroll-logo.png" width={64} height={64} alt="" aria-hidden="true" /><span>eControll</span></div>
     <AcceptCompanyAdminInvitationForm authenticated={authenticated} enabled={invitationsEnabled} />
-    <footer className="page-footer">eControll · Convite empresarial seguro</footer>
+    <footer className="page-footer">eControll · Convite empresarial seguro<LegalLinks /></footer>
   </main>;
 }

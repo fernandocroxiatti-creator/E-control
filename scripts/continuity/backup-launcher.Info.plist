@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>eControllBackup</string>
+	<key>CFBundleIdentifier</key>
+	<string>br.com.econtroll.backup-runner</string>
+	<key>CFBundleName</key>
+	<string>eControll Backup</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSFileProviderDomainUsageDescription</key>
+	<string>Copiar e verificar somente backups criptografados do eControll na pasta eControll-Backups-Criptografados do OneDrive. Não solicita Acesso Total ao Disco.</string>
+</dict>
+</plist>

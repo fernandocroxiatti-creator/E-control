@@ -1,4 +1,5 @@
 "use client";
+import { LegalLinks } from "@/app/components/legal-links";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -210,6 +211,7 @@ export function ErpDashboard({ email, showMasterAdmin = false, passwordUpdated =
           <div id="transaction-result" className={`transaction-feedback${transactionMessage ? " is-visible" : ""}`} role="status" aria-live="polite">{transactionMessage}</div>
           {commerciallyBlockedTenants.includes(selectedContext?.tenantId ?? transactionContexts[0]?.tenantId ?? "") ? <p className="master-notice" role="alert">A situação comercial desta empresa impede ou não permite confirmar operações. <Link href={`/empresas/assinatura?empresa=${selectedContext?.tenantId ?? transactionContexts[0]?.tenantId ?? ""}`}>Consultar assinatura e regularização</Link>. O acesso administrativo permanece disponível conforme suas permissões.</p> : null}
           {children ?? <DashboardOverview commerciallyBlockedTenants={commerciallyBlockedTenants} transactionContexts={transactionContexts} selectedContext={selectedContext} operationalContextStatus={operationalContextStatus} operationalEnabled={operationalEnabled} />}
+          <footer className="erp-footer"><LegalLinks /></footer>
         </main>
       </div>
     </div>

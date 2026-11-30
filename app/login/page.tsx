@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/app/components/legal-links";
 import Link from "next/link";
 import Image from "next/image";
 import { signInAction } from "@/app/actions/auth";
@@ -29,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="auth-links"><Link href="/forgot-password">Esqueci minha senha</Link></div>
         <p className="auth-note">O acesso é disponibilizado pela administração do sistema.</p>
       </section>
-      <footer className="page-footer">eControll · Ambiente de acesso</footer>
+      <footer className="page-footer">eControll · Ambiente de acesso<LegalLinks /></footer>
     </main>
   );
 }
